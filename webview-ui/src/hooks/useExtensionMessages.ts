@@ -29,6 +29,7 @@ import {
   restoreAgent,
   staleAgentIds,
 } from '../office/engine/existingAgents.js';
+import { resolveHeadless } from '../office/engine/headlessAgent.js';
 import type { OfficeState } from '../office/engine/officeState.js';
 import { setFloorSprites } from '../office/floorTiles.js';
 import { buildDynamicCatalog } from '../office/layout/furnitureCatalog.js';
@@ -63,16 +64,13 @@ import {
 import type { Pane } from './terminalPanes.js';
 import { prefersReducedMotion } from './usePresence.js';
 
-/**
- * A Headless agent is one the office adopted from outside (`claude -p`, a session
- * picked up by Watch All Sessions) and therefore has no terminal to focus. Its
- * character can render translucent so it reads as untouchable at a glance.
- *
- * Only where the office runs terminals: in one that runs none, every agent is
- * adopted, so the cue would distinguish nothing and no agent is headless.
- */
-const isHeadlessAgent = (isExternal: boolean | undefined, runsTerminals: boolean): boolean =>
-  isExternal === true && runsTerminals;
+/** See resolveHeadless (office/engine/headlessAgent.ts) for the full rationale;
+ *  this just names the call for the message handler below. */
+const isHeadlessAgent = (
+  isExternal: boolean | undefined,
+  explicitHeadless: boolean | undefined,
+  runsTerminals: boolean,
+): boolean => resolveHeadless(isExternal, explicitHeadless, runsTerminals);
 
 export interface SubagentCharacter {
   id: number;
@@ -521,7 +519,13 @@ export function useExtensionMessages(
           const ch = os.characters.get(id);
           if (ch && worktree) ch.worktree = worktree;
           os.setAgentNickname(id, msg.nickname as string | undefined);
-          if (isHeadlessAgent(msg.isExternal as boolean | undefined, runsTerminals)) {
+          if (
+            isHeadlessAgent(
+              msg.isExternal as boolean | undefined,
+              msg.isHeadless as boolean | undefined,
+              runsTerminals,
+            )
+          ) {
             os.setHeadless(id, true);
           }
           // Launched by another agent (launch_agent): its launcher walks to its
@@ -553,10 +557,13 @@ export function useExtensionMessages(
         const meta = (msg.agentMeta || {}) as Record<number, ExistingAgentMeta>;
         const directoryNames = (msg.directoryNames || {}) as Record<number, string>;
         const externalAgents = (msg.externalAgents || {}) as Record<number, boolean>;
+        const explicitHeadlessAgents = (msg.headlessAgents || {}) as Record<number, boolean>;
         const headlessAgents: Record<number, boolean> = {};
         for (const id of incoming) {
           noteDirectoryName(directoryNames[id]);
-          if (isHeadlessAgent(externalAgents[id], runsTerminals)) headlessAgents[id] = true;
+          if (isHeadlessAgent(externalAgents[id], explicitHeadlessAgents[id], runsTerminals)) {
+            headlessAgents[id] = true;
+          }
         }
         // Order-independent restore: add agents now if the layout (and its seats)
         // is already built, otherwise buffer them for the next layoutLoaded.

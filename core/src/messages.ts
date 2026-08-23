@@ -154,6 +154,7 @@ export interface AgentCreated {
   id: number;
   directoryName?: string;
   isExternal?: boolean;
+  isHeadless?: boolean;
   palette?: number;
   repeat?: number;
   seatId?: string;
@@ -195,6 +196,7 @@ export interface ExistingAgents {
   externalAgents: Record<string, boolean>;
   worktrees?: Record<string, AgentWorktree>;
   nicknames?: Record<string, string>;
+  headlessAgents?: Record<string, boolean>;
 }
 
 export interface AgentSeatMeta {
