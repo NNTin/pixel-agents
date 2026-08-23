@@ -1210,7 +1210,14 @@ export class PixelAgentsViewProvider implements vscode.WebviewViewProvider {
     if (this.terminalListeners) return;
     this.terminalListeners = [
       vscode.window.onDidChangeActiveTerminal((terminal) => {
-        if (!terminal) return;
+        if (!terminal) {
+          const previousId = this.runtime.activeAgentId.current;
+          this.runtime.activeAgentId.current = null;
+          if (previousId !== null) {
+            this.webview?.postMessage({ type: 'agentDeselected', id: previousId });
+          }
+          return;
+        }
         this.runtime.activeAgentId.current = null;
         for (const [id, agent] of this.store) {
           if (agent.terminalRef && agent.terminalRef === terminal) {
