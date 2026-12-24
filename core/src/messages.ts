@@ -12,6 +12,7 @@ export type ServerMessage =
   | AgentCreated
   | AgentClosed
   | AgentSelected
+  | AgentDeselected
   | ExistingAgents
   | AgentStatus
   | AgentToolStart
@@ -153,6 +154,7 @@ export interface AgentCreated {
   id: number;
   directoryName?: string;
   isExternal?: boolean;
+  isHeadless?: boolean;
   palette?: number;
   repeat?: number;
   seatId?: string;
@@ -181,6 +183,11 @@ export interface AgentSelected {
   id: number;
 }
 
+export interface AgentDeselected {
+  type: 'agentDeselected';
+  id: number;
+}
+
 export interface ExistingAgents {
   type: 'existingAgents';
   agents: number[];
@@ -189,6 +196,7 @@ export interface ExistingAgents {
   externalAgents: Record<string, boolean>;
   worktrees?: Record<string, AgentWorktree>;
   nicknames?: Record<string, string>;
+  headlessAgents?: Record<string, boolean>;
 }
 
 export interface AgentSeatMeta {
